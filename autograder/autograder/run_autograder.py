@@ -57,13 +57,15 @@ def grade(submission_dir='/autograder/submission', assignment_path='./assignment
 
     score = 0.0
     total = 0.0
+    self_graded = set()
+    below_full_credit = set()
     for name, assignment_question in assignment_questions.items():
         qn = data["questions"][name]
         points = float(assignment_question["points"])
-        if not isinstance(qn, dict) or "grade" not in qn or "points" not in qn or "comments" not in qn:
-            write_result(0, "Malformed question '%s' (missing 'grade', 'points', or 'comments' field)." % name + generic_error_message)
+        if not isinstance(qn, dict) or "grade" not in qn or "points" not in qn:
+            write_result(0, "Malformed question '%s' (missing 'grade' or 'points' field)." % name + generic_error_message)
             return
-        if float(qn["points"]) != points:
+        if parse_points(qn["points"]) != points:
             write_result(0, "Malformed question '%s' (question points don't match)." % name + generic_error_message)
             return
 
@@ -77,13 +79,23 @@ def grade(submission_dir='/autograder/submission', assignment_path='./assignment
         if g is None or g < 0 or g > points:
             write_result(0, "Malformed question '%s' (grade must be a whole number of points between 0 and %g)." % (name, points) + generic_error_message)
             return
-        comment = qn["comments"]
-        if 0 < g < points and (comment is None or str(comment).strip() == ""):
-            write_result(0, "Question '%s': a comment is required when your score is strictly between 0 and %g." % (name, points))
-            return
-
+        self_graded.add(name)
+        if g < points:
+            below_full_credit.add(name)
         score += g
         total += points
+
+    reflection = data.get("reflection")
+    if not isinstance(reflection, dict) or not isinstance(reflection.get("text"), str) or not reflection["text"].strip():
+        write_result(0, "A brief reflection is required. Please complete the reflection section of the self-grading form and resubmit.")
+        return
+    question = reflection.get("question")
+    if not isinstance(question, str) or question not in self_graded:
+        write_result(0, "Choose a self-graded question for your reflection, not a question graded by the TA.")
+        return
+    if below_full_credit and question not in below_full_credit:
+        write_result(0, "Choose a self-graded question for which you did not earn full points for your reflection, then resubmit.")
+        return
 
     write_result(score, "Your self-graded score is %g/%g (questions graded by the TA are not included)." % (score, total))
 

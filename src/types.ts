@@ -7,7 +7,6 @@ export interface QuestionType {
 
 export interface AssignmentType {
   name: string;
-  gradescopeLink: string;
   solutionsLink: string;
   pageName: string;
   questions: QuestionType[];

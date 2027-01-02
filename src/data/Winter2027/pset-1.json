@@ -1,0 +1,187 @@
+{
+  "name": "PSet 1",
+  "solutionsLink": "https://uchicago.box.com/v/econ21020-winter2027-pset1",
+  "pageName": "pset-1",
+  "questions": [
+    {
+      "name": "Q1",
+      "points": 5,
+      "label": "LaTeX tutorial",
+      "optional": true
+    },
+    {
+      "name": "Q2",
+      "points": 10,
+      "label": "R tutorial",
+      "optional": true
+    },
+    {
+      "name": "Q3",
+      "points": 5,
+      "label": "R Markdown tutorial",
+      "optional": true
+    },
+    {
+      "name": "Q4.a",
+      "points": 3,
+      "label": "",
+      "optional": true
+    },
+    {
+      "name": "Q4.b",
+      "points": 3,
+      "label": "",
+      "optional": true
+    },
+    {
+      "name": "Q5.a",
+      "points": 2,
+      "label": "Prove linearity of the expectation operator",
+      "optional": true
+    },
+    {
+      "name": "Q5.b",
+      "points": 1,
+      "label": "Use the definition of the expectation operator",
+      "optional": true
+    },
+    {
+      "name": "Q5.c",
+      "points": 1,
+      "label": "Alternative expression for variance of a RV",
+      "optional": true
+    },
+    {
+      "name": "Q6.a",
+      "points": 2,
+      "label": "",
+      "optional": true
+    },
+    {
+      "name": "Q6.b",
+      "points": 2,
+      "label": "",
+      "optional": true
+    },
+    {
+      "name": "Q7",
+      "points": 2,
+      "label": "Law of Iterated Expectations",
+      "optional": true
+    },
+    {
+      "name": "Q8.a",
+      "points": 1,
+      "label": "",
+      "optional": true
+    },
+    {
+      "name": "Q8.b",
+      "points": 1,
+      "label": "",
+      "optional": true
+    },
+    {
+      "name": "Q9.a",
+      "points": 1,
+      "label": "",
+      "optional": true
+    },
+    {
+      "name": "Q9.b",
+      "points": 1,
+      "label": "",
+      "optional": true
+    },
+    {
+      "name": "Q10.a",
+      "points": 4,
+      "label": "Produce a graph",
+      "optional": true
+    },
+    {
+      "name": "Q10.b",
+      "points": 2,
+      "label": "Describe",
+      "optional": true
+    },
+    {
+      "name": "Q11.a",
+      "points": 9,
+      "label": "",
+      "optional": true
+    },
+    {
+      "name": "Q11.b",
+      "points": 4,
+      "label": "",
+      "optional": true
+    },
+    {
+      "name": "Q11.c",
+      "points": 4,
+      "label": "Interpreting the plot in probability terms",
+      "optional": true
+    },
+    {
+      "name": "Q11.d",
+      "points": 3,
+      "label": "Simulation-based illustration of the LLN",
+      "optional": true
+    },
+    {
+      "name": "Q11.e",
+      "points": 1,
+      "label": "Determine whether three objects are estimators",
+      "optional": true
+    },
+    {
+      "name": "Q11.f",
+      "points": 1,
+      "label": "Sample average is a consistent estimator of the population mean",
+      "optional": true
+    },
+    {
+      "name": "Q11.g",
+      "points": 3,
+      "label": "Consistency of two estimators",
+      "optional": true
+    },
+    {
+      "name": "Q11.h",
+      "points": 3,
+      "label": "Unbiasedness of three estimators",
+      "optional": true
+    },
+    {
+      "name": "Q11.i",
+      "points": 6,
+      "label": "Monte Carlo: unbiasedness of the uncorrected sample variance",
+      "optional": true
+    },
+    {
+      "name": "Q12",
+      "points": 5,
+      "label": "wage1.Dta: cross-sectional data",
+      "optional": true
+    },
+    {
+      "name": "Q13",
+      "points": 5,
+      "label": "fertl3.RData: time series data",
+      "optional": true
+    },
+    {
+      "name": "Q14",
+      "points": 5,
+      "label": "kielmc.RData: pooled cross-section data",
+      "optional": true
+    },
+    {
+      "name": "Q15",
+      "points": 5,
+      "label": "jtrain.RData: panel data",
+      "optional": true
+    }
+  ]
+}

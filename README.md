@@ -1,13 +1,33 @@
 # ECON 21020 self-grade form (adapted from EE120-Course-Staff/selfgrade-form)
 
-Changes relative to upstream:
-- Cardinal scoring: students pick an integer number of points from 0 to the question's maximum.
-- Every question can be optional (`"optional": true` in `src/data/assignmentData.json`); an optional question defaults to "Not self-graded".
-- A comment is required whenever the score is strictly between 0 and the maximum.
-- Autograder: questions graded by the TA are set when the autograder is built; they are ignored in the score, and every other question must be self-graded.
+One shared Gatsby application serves the active academic quarter. It contains only public form code and assignment metadata, not student submissions, instructor grading notes, or solution files.
 
-Per-pset workflow
-1. Add the pset to `src/data/assignmentData.json` (all questions, `"optional": true`) and deploy the site (see upstream README).
-2. After submissions close, decide the TA-graded questions and build the autograder:
-   `cd autograder && python create-autograder.py "PSet 1" --ta-graded Q5.a Q6.a`
-3. Upload the zip to the Gradescope autograder assignment. Set the assignment's total points to the self-graded points.
+- Cardinal scoring: students pick an integer number of points from 0 to the question’s maximum.
+- Every question can be optional (`"optional": true`); an optional question defaults to “Not self-graded”.
+- One brief reflection is required per submission; individual question comments are not required. Students select a below-full-credit self-graded question, or any self-graded question if all have full credit.
+- The autograder excludes questions designated as TA-graded when the autograder is built; every other question must be self-graded.
+
+## Quarter and PSet configuration
+
+- `src/data/active-quarter.json` selects the active quarter (e.g. `Winter2027`).
+- `src/data/<quarter>/pset-N.json` is the authoritative per-PSet form and autograder configuration. Register prepared assignments in that quarter’s `assignments.ts`.
+- `src/data/assignments.ts` registers each configured quarter; only the active quarter is published. Keep earlier configuration files for reference.
+- Use the quarter-specific page URL in Canvas, e.g. `/winter-2027/pset-1`. The short `/pset-1` URL remains an alias for the active quarter; do not use that alias in future quarter-specific student instructions.
+- For a new quarter, copy the previous configuration directory, revise `course.json` (Canvas and PSet Journal links), the assignment metadata, questions, points and links, register the new directory and change the selector only when ready. Older configurations are retained in Git, not generated as live pages.
+
+- The form links to the quarter’s Canvas course (configured once in `course.json`) and directs students to **Assignments → PSetN_sf**, which opens Gradescope. There is no per-PSet Gradescope URL to maintain. Use this exact naming convention.
+
+## Generate the autograder
+
+```bash
+cd autograder
+python3 create-autograder.py "PSet 1" --quarter Winter2027 --ta-graded Q5.a Q6.a
+```
+
+Use the actual list of TA-graded questions. The script defaults to the active quarter if `--quarter` is omitted, checks the question names and prints the TA and self-grade point totals. Use `--output /path/to/assignment.zip` to select the ZIP location. Upload the ZIP to the Gradescope programming assignment and set its points to the reported self-graded maximum.
+
+Instructor-only rubrics, sample submissions and ZIPs belong in the course’s private `Self-scoring/<quarter>/PSetN/` folder, outside this public Git repository. See `SETUP.md` for the workflow.
+
+## Reflection report
+
+After downloading and extracting the Gradescope submissions ZIP, run `python3 tools/reflection_report.py --assignment-folder /path/to/extracted --output /private/path/reflections.csv`. The CSV contains name, email, assignment, selected question, self-assigned score, maximum and reflection. It reports missing reflections and warns of duplicate student/PSet pairs without silently discarding submissions. Store the report outside the public Git repository.

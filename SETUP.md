@@ -23,17 +23,17 @@ You do this once. Afterwards, each pset is steps 6 and 7 only.
 
 ## Part B. For each pset
 
-6. **Update the question list.** Edit `src/data/assignmentData.json` on github.com (pencil icon): add the pset with all questions, each `"optional": true`; fill in `gradescopeLink` (see step 8) and `solutionsLink`. Commit; the site rebuilds by itself.
+6. **Update the question list.** Create `src/data/<quarter>/pset-N.json` as a single assignment object (copy `src/data/Winter2027/pset-1.json` as a starting point). Update the name, pageName, all questions (each `"optional": true`), and `solutionsLink`. Register it with an import and array entry in `src/data/<quarter>/assignments.ts`. For a new quarter, update its `course.json` with the Canvas course and PSet Journal links, then register the quarter in `src/data/assignments.ts` and switch `src/data/active-quarter.json` only when ready. Commit the changes; the site rebuilds by itself. Use the quarter-specific URL (e.g. `/winter-2027/pset-1`) in Canvas; `/pset-1` is a legacy alias for the active quarter.
 7. **After submissions close, build the autograder.** You need Python 3 on your computer.
    ```bash
    cd autograder
-   python3 create-autograder.py "PSet 1" --ta-graded Q5.a Q6.a
+   python3 create-autograder.py "PSet 1" --quarter Winter2027 --ta-graded Q5.a Q6.a
    ```
-   List the questions the TA graded after `--ta-graded`, using the names in the JSON file. This creates `selfgrade-autograder-pset-1.zip` in the `autograder` folder.
+   List the questions the TA graded after `--ta-graded`, using the names in the JSON file. This creates `selfgrade-autograder-pset-1.zip` in the `autograder` folder. The script reads the selected quarter’s per-PSet configuration directly (defaults to the active quarter) and prints the TA and self-grade totals. Use `--output /path/to/assignment.zip` to put the ZIP directly in the course’s private `Self-scoring/<quarter>/PSetN/` folder (outside the Git repository).
 
 ## Part C. Gradescope (once per pset)
 
-8. In your Gradescope course click **Create Assignment → Programming Assignment**; name it `Pset1_sf`. Set the total points to the sum of the points of the self-graded questions. Under **Configure Autograder** upload the zip from step 7, then click **Update Autograder**. The assignment's URL is the `gradescopeLink` for step 6.
+8. In your Gradescope course click **Create Assignment → Programming Assignment**; name it `PSet1_sf`. Set the total points to the sum of the points of the self-graded questions. Under **Configure Autograder** upload the zip from step 7, then click **Update Autograder**. Use the naming convention `PSetN_sf` in Canvas and Gradescope; the form directs students to the quarter’s Canvas course and derives the assignment name automatically. No individual Gradescope URLs are needed.
 9. In Assignment Settings, allow resubmission until the due date, so students can overwrite an earlier upload. Gradescope uses the latest submission by default.
 10. Link the assignment to Canvas as you already do for the other psets.
 
@@ -41,7 +41,12 @@ You do this once. Afterwards, each pset is steps 6 and 7 only.
 
 Fill in the form for PSet 1 as a student, download the JSON, and upload it to a *test* `Pset1_sf` assignment (build the zip with a couple of `--ta-graded` questions). Check:
 - the score and message look right;
+- a partial-credit response works with no individual comments, a valid reflection is required, and a full-credit submission can reflect on any self-graded question;
 - a TA-graded question left as "Not self-graded" is accepted, while a skipped self-graded question is rejected with a clear message;
 - the site loads at the URL above.
 
-I could not build or run the website here (no Node installed), so this test is the first time it will run.
+The original PSet 1 deployment passed these tests on January 2, 2027, including Canvas score transfer. Repeat a build and end-to-end check after changes to the application.
+
+## Collect the reflections
+
+Download and extract the Gradescope submissions ZIP, then run `python3 tools/reflection_report.py --assignment-folder /path/to/extracted --output /private/path/reflections.csv` from the repository. Keep the resulting CSV outside the public repository. The report preserves every self-grading file found, including any with missing reflections; if duplicates exist, use the latest official Gradescope submission.

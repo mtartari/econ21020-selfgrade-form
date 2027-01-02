@@ -1,174 +1,164 @@
 import React, { useState } from 'react';
-import * as homeworkFormStyles from "../styles/SelfGradeForm.module.css"
-import ExternalLink from "./externalLink"
-import { AssignmentType, QuestionType } from '../types';
+import * as homeworkFormStyles from "../styles/SelfGradeForm.module.css";
+import ExternalLink from "./externalLink";
+import { AssignmentType } from '../types';
+import { selfGradeAssignmentName } from '../selfGradeAssignmentName';
 
 interface PageContextType {
-  assignment: AssignmentType
+  assignment: AssignmentType;
+  journalLink: string;
+  courseLink: string;
 }
 
-// Cardinal scoring: a student may pick any integer number of points from 0 to the question's maximum.
-const SKIP = "skip"; // used for optional questions that the student does not self-grade (e.g., graded by the TA)
+type QuestionScore = { grade: string | null; points: number };
+const SKIP = "skip";
 const scoreOptions = (points: number) => Array.from({ length: Math.floor(points) + 1 }, (_, i) => i);
-  const difficultyOptions = ["1 (least difficult)", "2", "3", "4", "5", "6", "7", "8", "9", "10 (most difficult)"];
-
-const needsComment = (grade: any, points: number) => grade !== null && grade !== SKIP && Number(grade) > 0 && Number(grade) < points;
 
 export default function SelfGradeForm({ pageContext }: { pageContext: PageContextType }) {
-  const assignment = pageContext.assignment
-  console.log(assignment.questions)
+  const { assignment, journalLink, courseLink } = pageContext;
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [questions, setQuestions] = useState<Record<string, QuestionScore>>(() =>
+    assignment.questions.reduce<Record<string, QuestionScore>>((result, question) => {
+      result[question.name] = { grade: question.optional ? SKIP : null, points: question.points };
+      return result;
+    }, {})
+  );
+  const [reflectionQuestion, setReflectionQuestion] = useState("");
+  const [reflectionText, setReflectionText] = useState("");
+  const [formError, setFormError] = useState("");
+  const [formObj, setFormObj] = useState<object | null>(null);
 
-  const [personalInfo, setPersonalInfo] = useState({
-    "name": null,
-    "email": null,
-    "studentID": null,
+  const selfGradedQuestions = assignment.questions.filter(question => {
+    const grade = questions[question.name].grade;
+    return grade !== null && grade !== SKIP;
   });
-  const [questions, setQuestions] = useState(assignment.questions.reduce((questionsObj, question) => ({
-      ...questionsObj,
-      [question.name]: {
-        "grade": question.optional ? SKIP : null,
-        "comments": "",
-        "points": question.points
-      }
-    }), {}));
-  const [feedback, setFeedback] = useState({
-    "difficulty": null,
-    "hours": null,
-    "feedback": null,
-  });
-  console.log(feedback)
+  const questionsBelowFullCredit = selfGradedQuestions.filter(question =>
+    Number(questions[question.name].grade) < question.points
+  );
+  const reflectionOptions = questionsBelowFullCredit.length > 0 ? questionsBelowFullCredit : selfGradedQuestions;
+  const selectedReflection = reflectionOptions.some(q => q.name === reflectionQuestion) ? reflectionQuestion : "";
 
-  const [formObj, setFormObj] = useState({});
-  const [submitted, setSubmitted] = useState(false);
+  const updateQuestion = (questionName: string, grade: string) => {
+    setQuestions(previous => ({ ...previous, [questionName]: { ...previous[questionName], grade } }));
+    setFormError("");
+    setFormObj(null);
+  };
 
-  const updatePersonalInfo = (field: string, value: string) => {
-    setPersonalInfo({...personalInfo, [field]: value});
-  }
-  const updateFeedback = (field: string, value: string) => {
-    setFeedback({...feedback, [field]: value});
-  }
-
-  const updateQuestion = (questionName: string, value: string | number, isScore: boolean) => {
-    const questionsCopy = {...questions};
-    if (isScore) {
-      questionsCopy[questionName].grade = value;
-    } else {
-      questionsCopy[questionName].comments = value;
-    }
-    
-    setQuestions(questionsCopy);
-  }
-
-  const downloadObjectAsJson = (exportObj, exportName) => {
-    var dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(exportObj));
-    var downloadAnchorNode = document.createElement('a');
-    downloadAnchorNode.setAttribute("href",     dataStr);
+  const downloadObjectAsJson = (exportObj: object, exportName: string) => {
+    const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(exportObj));
+    const downloadAnchorNode = document.createElement('a');
+    downloadAnchorNode.setAttribute("href", dataStr);
     downloadAnchorNode.setAttribute("download", exportName + ".json");
-    document.body.appendChild(downloadAnchorNode); // required for firefox
+    document.body.appendChild(downloadAnchorNode);
     downloadAnchorNode.click();
     downloadAnchorNode.remove();
-  }
+  };
 
-  const submitForm = (e) => {
-    if (e.target.reportValidity()) {
-      const newFormObj = {"assignment": assignment.name, ...personalInfo, "questions": questions, ...feedback}
-      downloadObjectAsJson(newFormObj, assignment.pageName + "-selfgrade")
-      setFormObj(newFormObj);
-      setSubmitted(true);
+  const submitForm = (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (!e.currentTarget.reportValidity()) return;
+    if (!name.trim() || !selectedReflection || !reflectionText.trim()) {
+      setFormError("Please enter your name, choose a self-graded question, and complete your reflection.");
+      return;
     }
-  }
+    const newFormObj = {
+      assignment: assignment.name,
+      name: name.trim(),
+      email: email.trim(),
+      questions,
+      reflection: { question: selectedReflection, text: reflectionText.trim() }
+    };
+    downloadObjectAsJson(newFormObj, assignment.pageName + "-selfgrade");
+    setFormObj(newFormObj);
+    setFormError("");
+  };
 
   return (
-      <div className={homeworkFormStyles.homeworkFormWrapper}>
-        <div className={homeworkFormStyles.title}>{assignment.name} Self-Grade</div>
-        <div className={homeworkFormStyles.description}>
-          <div>Here is the gradescope link for this assignment: <ExternalLink href={assignment.gradescopeLink}>Gradescope Link</ExternalLink></div>
-          <div>Here is the link to the solutions for this assignment: <ExternalLink href={assignment.solutionsLink}>Solutions Link</ExternalLink></div>
-          <div>Self-grade each question by choosing the number of points you earned, from 0 up to the maximum shown, using the posted solutions and grading rubric.
-          If you choose more than 0 and fewer than the maximum, you must explain in the comment which rubric items you did not earn.
-          Leave a question set to <i>Not self-graded</i> only if the course staff told you that it is graded by the TA.
-          The form cannot save partial work: fill it in one sitting, using your own notes to prepare your scores beforehand.</div>
+    <div className={homeworkFormStyles.homeworkFormWrapper}>
+      <div className={homeworkFormStyles.title}>{assignment.name} Self-Grade</div>
+      <div className={homeworkFormStyles.description}>
+        <section className={homeworkFormStyles.infoPanel}>
+          <h2 className={homeworkFormStyles.panelTitle}>Useful links</h2>
+          <ul className={homeworkFormStyles.usefulLinks}>
+            <li><ExternalLink href={assignment.solutionsLink}>Solutions and grading rubric</ExternalLink></li>
+            <li><ExternalLink href={journalLink}>PSet Journal — questions graded by the TA</ExternalLink></li>
+            <li><ExternalLink href={courseLink}>Canvas course</ExternalLink> — to submit your self-grade, open <strong>Assignments → {selfGradeAssignmentName(assignment.name)}</strong> (this opens Gradescope).</li>
+          </ul>
+        </section>
+        <section className={homeworkFormStyles.infoPanel}>
+          <h2 className={homeworkFormStyles.panelTitle}>How to complete this form</h2>
+          <ol className={homeworkFormStyles.instructionSteps}>
+            <li>Using the posted solutions and grading rubric, self-grade each question by selecting the number of points you earned, from 0 up to the maximum shown.</li>
+            <li>Questions are initially set to <i>Not self-graded</i> wherever that option is available. <strong>Leave a question set to <i>Not self-graded</i> only if it is graded by the TA</strong>, as indicated in the PSet Journal.</li>
+            <li>At the end of the form, you will be asked to write a brief reflection on one of the self-graded questions.</li>
+            <li>Click <strong>Generate Self-Grade</strong> to download your JSON file, then submit that file to Gradescope through Canvas.</li>
+          </ol>
+        </section>
+        <section className={homeworkFormStyles.warningPanel}>
+          <h2 className={homeworkFormStyles.panelTitle}>Important notes</h2>
+          <ul className={homeworkFormStyles.importantNotes}>
+            <li>The form cannot save partial work. Complete it in one sitting, using your own notes to prepare your scores beforehand.</li>
+            <li>If, after submitting your JSON file, you realize that it contains a mistake (for example, the autograder informs you that your self-grading is incomplete), return to this form, complete it again, generate a new JSON file, and resubmit it to Gradescope. Repeat this process before the deadline until the autograder confirms your self-graded score rather than reporting a validation error.</li>
+          </ul>
+        </section>
+      </div>
+      <form id="selfGradeForm" onSubmit={submitForm}>
+        <div className={homeworkFormStyles.sectionTitle}>Personal Info</div>
+        <div className={`form-group ${homeworkFormStyles.inputField}`}>
+          <label htmlFor="inputName">Name</label>
+          <input name="inputName" type="text" className="form-control" id="inputName" placeholder="Enter Name" value={name} onChange={e => { setName(e.target.value); setFormObj(null); }} required />
         </div>
-        <div>
-          <form target="frame" id="selfGradeForm" onSubmit={submitForm}>
-            <div className={homeworkFormStyles.sectionTitle}>Personal Info</div>
-            <div className={`form-group ${homeworkFormStyles.inputField}`}>
-              <label htmlFor="inputName">Name</label>
-              <input name="inputName" type="text" className="form-control" id="inputName" placeholder="Enter Name" onChange={(e) => updatePersonalInfo("name", e.target.value)} required />
-            </div>
-            <div className={`form-group ${homeworkFormStyles.inputField}`}>
-              <label htmlFor="inputEmail">Email address</label>
-              <input name="inputEmail" type="email" className="form-control" id="inputEmail" aria-describedby="emailHelp" placeholder="Enter Email" onChange={(e) => updatePersonalInfo("email", e.target.value)} required />
-              <small id="emailHelp" className="form-text text-muted">Your UChicago email</small>
-            </div>
-            <div className={`form-group ${homeworkFormStyles.inputField}`}>
-              <label htmlFor="inputStudentID">Student ID</label>
-              <input name="inputStudentID" type="text" className="form-control" id="inputStudentID" placeholder="Enter Student ID" onChange={(e) => updatePersonalInfo("studentID", e.target.value)} required />
-            </div>
-            <div className={homeworkFormStyles.sectionTitle}>Self Grade Questions</div>
-            {assignment.questions.map((question) =>
-                <>
-                  <div className={homeworkFormStyles.inputField}>
-                    <div>Question {question.name}{question.label ? ` (${question.label})` : ""} <span className={homeworkFormStyles.questionPoints}>({question.points} points)</span></div>
-                    {question.optional ?
-                      <div className={`form-check form-check-inline`}>
-                        <input className="form-check-input" type="radio" name={`${question.name}-inlineRadioOptions`} id={`${question.name}-skip`} value={SKIP} defaultChecked onChange={e => updateQuestion(question.name, e.target.value, true)} />
-                        <label className="form-check-label" htmlFor={`${question.name}-skip`}>Not self-graded</label>
-                      </div> : null}
-                    {scoreOptions(question.points).map((selfGradeOption) => 
-                      <div className={`form-check form-check-inline`}>
-                        <input className="form-check-input" type="radio" name={`${question.name}-inlineRadioOptions`} id={`${question.name}-${selfGradeOption}`} value={selfGradeOption} onChange={e => updateQuestion(question.name, e.target.value, true)} required={!question.optional}/>
-                        <label className="form-check-label" htmlFor={`${question.name}-${selfGradeOption}`}>{selfGradeOption}</label>
-                      </div>
-                    )}
-                    <div className={`form-group ${homeworkFormStyles.commentField}`}>
-                      <label className={homeworkFormStyles.comment} htmlFor="input">Comment</label>
-                      <input name="inputComment" type="text" className="form-control" id="inputName" placeholder="Required if your score is strictly between 0 and the maximum" onChange={e => updateQuestion(question.name, e.target.value, false)} required={needsComment(questions[question.name].grade, question.points)} />
-                    </div>
-                  </div>
-                </>
-              )}
-              <div>
-                <div className={homeworkFormStyles.sectionTitle}>Feedback (Optional)</div>
-                <div className={homeworkFormStyles.inputField}>
-                  <div>Rate the difficulty of this homework</div>
-                  <div>
-                    {difficultyOptions.map((difficultyOption) => 
-                      <div className={`form-check form-check-inline`}>
-                        <input className="form-check-input" type="radio" name={`difficulty-inlineRadioOptions`} id={`difficulty-${difficultyOption}`} value={`${difficultyOption}`} onChange={(e) => updateFeedback("difficulty", e.target.value)} />
-                        <label className="form-check-label" htmlFor={`difficulty-${difficultyOption}`}>{difficultyOption}</label>
-                      </div>
-                    )}
-                  </div>
-                </div>
-                <div>
-                  <div className={`form-group ${homeworkFormStyles.inputField}`}>
-                    <label htmlFor="inputHours">How many hours did this homework take you?</label>
-                    <input name="inputHours" type="number" className="form-control" min="0" id="inputHours" placeholder="Enter # of Hours" onChange={(e) => updateFeedback("hours", e.target.value)} />
-                  </div>
-                </div>
-                <div>
-                  
-                </div>
-                <div className={`form-group ${homeworkFormStyles.inputField}`}>
-                  <label htmlFor="feedback">Do you have any other feedback for this homework?</label>
-                  <textarea name="feedback" className="form-control" id="feedback" rows={3} onChange={(e) => updateFeedback("feedback", e.target.value)} ></textarea>
-                </div>
-              </div>
-            <button id="submitButton" className={`btn btn-primary ${homeworkFormStyles.submitButton}`} type="submit">GENERATE SELF-GRADE</button>
-            <label className="form-text text-muted" htmlFor="submitButton">Pressing this button will generate and download the JSON Self-Grade file (which you should then submit to the Gradescope assignment)</label>
-          </form>
-          {submitted ? 
-            <div>
-              <hr />
-              <div>
-                If you encounter issues with downloading the file, feel free to copy the below JSON into a JSON file and submit that to the gradescope assignment
-              </div>
-              <pre className={homeworkFormStyles.jsonOutput}>{JSON.stringify(formObj, null, 2)}</pre>
-            </div>: <div/>}
+        <div className={`form-group ${homeworkFormStyles.inputField}`}>
+          <label htmlFor="inputEmail">Email address</label>
+          <input name="inputEmail" type="email" className="form-control" id="inputEmail" aria-describedby="emailHelp" placeholder="Enter Email" value={email} onChange={e => { setEmail(e.target.value); setFormObj(null); }} required />
+          <small id="emailHelp" className="form-text text-muted">Your UChicago email</small>
         </div>
-        <iframe name="frame"></iframe>
+        <div className={homeworkFormStyles.sectionTitle}>Self-Grading Questions</div>
+        {assignment.questions.map(question => (
+          <div className={homeworkFormStyles.inputField} key={question.name}>
+            <div><strong>{question.name}</strong>{question.label ? ` — ${question.label}` : ""} <span className={homeworkFormStyles.questionPoints}>({question.points} {question.points === 1 ? "point" : "points"})</span></div>
+            {question.optional && <div className="form-check form-check-inline">
+              <input className="form-check-input" type="radio" name={`${question.name}-inlineRadioOptions`} id={`${question.name}-skip`} value={SKIP} checked={questions[question.name].grade === SKIP} onChange={e => updateQuestion(question.name, e.target.value)} />
+              <label className="form-check-label" htmlFor={`${question.name}-skip`}>Not self-graded</label>
+            </div>}
+            {scoreOptions(question.points).map(score => (
+              <div className="form-check form-check-inline" key={score}>
+                <input className="form-check-input" type="radio" name={`${question.name}-inlineRadioOptions`} id={`${question.name}-${score}`} value={score} checked={questions[question.name].grade === String(score)} onChange={e => updateQuestion(question.name, e.target.value)} required={!question.optional} />
+                <label className="form-check-label" htmlFor={`${question.name}-${score}`}>{score}</label>
+              </div>
+            ))}
+          </div>
+        ))}
+        <div className={homeworkFormStyles.sectionTitle}>Reflection on your work (required)</div>
+        <div className={homeworkFormStyles.inputField}>
+          <p>Choose one of the self-graded questions for which you did not earn full points.</p>
+          <ul>
+            <li>What was incorrect, incomplete, or missing in your original answer?</li>
+            <li>What do you understand now, after reviewing the solutions and grading rubric, that was not clear to you before?</li>
+          </ul>
+          <p>If you earned full points on all self-graded questions, choose a question for which reviewing the solutions or grading rubric helped you gain a new insight or appreciate a different approach. For example, reflect on a more concise answer, a clearer explanation, a more effective choice of notation, or a better way to structure a proof. Explain what you learned and how it might improve your own work.</p>
+          <div className="form-group mb-3">
+            <label htmlFor="reflectionQuestion">Question number</label>
+            <select className="form-select" id="reflectionQuestion" value={selectedReflection} onChange={e => { setReflectionQuestion(e.target.value); setFormObj(null); setFormError(""); }} required>
+              <option value="" disabled>{reflectionOptions.length ? "Choose a question" : "Enter your self-graded scores above first"}</option>
+              {reflectionOptions.map(q => <option key={q.name} value={q.name}>{q.name}{q.label ? ` — ${q.label}` : ""}</option>)}
+            </select>
+          </div>
+          <div className="form-group">
+            <label htmlFor="reflectionText">Your reflection</label>
+            <textarea className="form-control" id="reflectionText" rows={4} placeholder="Write a brief reflection (2–4 sentences)." value={reflectionText} onChange={e => { setReflectionText(e.target.value); setFormObj(null); setFormError(""); }} required />
+          </div>
+        </div>
+        {formError && <div className="alert alert-danger" role="alert">{formError}</div>}
+        <button id="submitButton" className={`btn btn-primary ${homeworkFormStyles.submitButton}`} type="submit">GENERATE SELF-GRADE</button>
+        <label className="form-text text-muted" htmlFor="submitButton">Pressing this button will generate and download the JSON Self-Grade file (which you should then submit through Canvas → Assignments → {selfGradeAssignmentName(assignment.name)}).</label>
+      </form>
+      {formObj && <div>
+        <hr />
+        <div>If you encounter issues with downloading the file, feel free to copy the below JSON into a JSON file and submit that to the Gradescope assignment.</div>
+        <pre className={homeworkFormStyles.jsonOutput}>{JSON.stringify(formObj, null, 2)}</pre>
+      </div>}
     </div>
-
-  )
+  );
 }
