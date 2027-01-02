@@ -21,7 +21,7 @@ export default function Home() {
       <table className={`table table-striped table-hover ${indexStyles.homeworkTable}`}>
         <thead className={`thead-dark ${indexStyles.tableHeader}`}>
           <th>Assignment</th>
-          <th>Submit through Canvas</th>
+          <th>Submit in Gradescope</th>
           <th>Solutions</th>
         </thead>
         <tbody>
@@ -33,7 +33,7 @@ export default function Home() {
                   </Link>
                 </td>
                 <td>
-                  <ExternalLink href={activeCourse.canvasCourseLink}>Canvas</ExternalLink> → Assignments → {selfGradeAssignmentName(assignment.name)}
+                  <ExternalLink href={activeCourse.gradescopeCourseLink}>Gradescope</ExternalLink> → {selfGradeAssignmentName(assignment.name)}
                 </td>
                 <td>
                   <ExternalLink href={assignment.solutionsLink}>

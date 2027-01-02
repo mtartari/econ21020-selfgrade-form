@@ -9,7 +9,7 @@ exports.createPages = async function ({ actions }) {
     routes.forEach((route) => actions.createPage({
       path: route,
       component: path.resolve("./src/components/SelfGradeForm.tsx"),
-      context: { assignment, journalLink: activeCourse.psetsJournalLink, courseLink: activeCourse.canvasCourseLink },
+      context: { assignment, journalLink: activeCourse.psetsJournalLink, gradescopeLink: activeCourse.gradescopeCourseLink },
     }));
   });
 };

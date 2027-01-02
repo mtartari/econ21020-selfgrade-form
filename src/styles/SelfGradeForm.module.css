@@ -48,6 +48,20 @@
     margin-top: 8px;
 }
 
+.groupInstructions {
+    border-top: 1px solid #d4dce3;
+    padding-top: 12px;
+    margin: 12px 0 0;
+}
+
+.groupInstructions p {
+    margin: 0 0 10px;
+}
+
+.groupInstructions p:last-child {
+    margin-bottom: 0;
+}
+
 .title {
     font-weight: bold;
     font-size: x-large;

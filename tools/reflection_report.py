@@ -2,10 +2,11 @@
 import argparse
 import csv
 import json
+import re
 from collections import Counter
 from pathlib import Path
 
-FIELDS = ["Student", "Email", "PSet", "Reflection question", "Self-assigned points", "Maximum points", "Reflection", "Source file"]
+FIELDS = ["Student", "Email", "PSet", "Reflection question", "Self-assigned points", "Maximum points", "Reflection", "Source file", "Gradescope submission ID", "Gradescope score"]
 
 
 def spreadsheet_safe(value):
@@ -19,20 +20,62 @@ def spreadsheet_safe(value):
 
 
 def extract(source):
-    for path in sorted(source.rglob("*.json")):
+    """Use official export metadata, never the identity fields in a student file."""
+    try:
+        import yaml
+    except ImportError as exc:
+        raise ValueError("PyYAML is required: python3 -m pip install PyYAML") from exc
+
+    metadata_files = [p for p in sorted(source.rglob("submission_metadata.yml"))
+                      if not any(re.fullmatch(r"submission_\d+", parent.name)
+                                 for parent in p.parents if parent != source)]
+    if not metadata_files:
+        raise ValueError("No Gradescope submission_metadata.yml found; extract the full export ZIP.")
+    for metadata_file in metadata_files:
         try:
-            form = json.loads(path.read_text(encoding="utf-8-sig"))
-        except (OSError, UnicodeError, json.JSONDecodeError):
-            continue
-        if not isinstance(form, dict) or not isinstance(form.get("questions"), dict) or not isinstance(form.get("assignment"), str):
-            continue  # e.g. Gradescope export metadata
-        reflection = form.get("reflection")
-        reflection = reflection if isinstance(reflection, dict) else {}
-        question = reflection.get("question", "")
-        scores = form["questions"].get(question, {}) if isinstance(question, str) else {}
-        scores = scores if isinstance(scores, dict) else {}
-        yield [form.get("name"), form.get("email"), form["assignment"], question,
-               scores.get("grade"), scores.get("points"), reflection.get("text"), str(path.relative_to(source))]
+            metadata = yaml.safe_load(metadata_file.read_text(encoding="utf-8-sig"))
+        except (OSError, yaml.YAMLError) as exc:
+            raise ValueError(f"Cannot read {metadata_file.name}: {exc}") from exc
+        if not isinstance(metadata, dict):
+            raise ValueError(f"Invalid metadata in {metadata_file.name}")
+        for submission_id, entry in metadata.items():
+            if not isinstance(submission_id, str) or not re.fullmatch(r"submission_\d+", submission_id):
+                raise ValueError("Invalid Gradescope submission ID in metadata.")
+            if not isinstance(entry, dict):
+                raise ValueError(f"Missing metadata for {submission_id}.")
+            folder = metadata_file.parent / submission_id
+            if not folder.is_dir():
+                raise ValueError(f"Missing exported folder for {submission_id}.")
+            submitters = entry.get(":submitters", entry.get("submitters"))
+            if not isinstance(submitters, list) or not submitters:
+                raise ValueError(f"No official submitters for {submission_id}.")
+
+            forms = []
+            for path in sorted(folder.rglob("*.json")):
+                try:
+                    form = json.loads(path.read_text(encoding="utf-8-sig"))
+                except (OSError, UnicodeError, json.JSONDecodeError):
+                    continue
+                if isinstance(form, dict) and isinstance(form.get("questions"), dict) and isinstance(form.get("assignment"), str):
+                    forms.append((path, form))
+            if len(forms) != 1:
+                raise ValueError(f"{submission_id}: expected one self-grade JSON file, found {len(forms)}; review export.")
+            path, form = forms[0]
+            reflection = form.get("reflection")
+            reflection = reflection if isinstance(reflection, dict) else {}
+            question = reflection.get("question", "")
+            scores = form["questions"].get(question, {}) if isinstance(question, str) else {}
+            scores = scores if isinstance(scores, dict) else {}
+            for student in submitters:
+                if not isinstance(student, dict):
+                    raise ValueError(f"Invalid submitter metadata for {submission_id}.")
+                name = student.get(":name", student.get("name"))
+                email = student.get(":email", student.get("email"))
+                if not isinstance(name, str) or not name.strip() or not isinstance(email, str) or not email.strip():
+                    raise ValueError(f"Missing official name or email for {submission_id}.")
+                yield [name.strip(), email.strip(), form["assignment"], question,
+                       scores.get("grade"), scores.get("points"), reflection.get("text"),
+                       str(path.relative_to(source)), submission_id, entry.get(":score", entry.get("score"))]
 
 
 def main():
@@ -45,14 +88,17 @@ def main():
     repo = Path(__file__).resolve().parents[1]
     if args.output.resolve().is_relative_to(repo):
         parser.error("Save the report outside the public Git repository")
-    rows = list(extract(args.assignment_folder))
+    try:
+        rows = list(extract(args.assignment_folder))
+    except ValueError as exc:
+        parser.error(str(exc))
     if not rows:
         parser.error("No self-grade JSON submissions found")
     with args.output.open("w", encoding="utf-8-sig", newline="") as file:
         writer = csv.writer(file)
         writer.writerow(FIELDS)
         writer.writerows([spreadsheet_safe(value) for value in row] for row in rows)
-    print(f"Exported {len(rows)} submissions to {args.output}")
+    print(f"Exported {len(rows)} student-submission records to {args.output}")
     missing = sum(not isinstance(row[6], str) or not row[6].strip() for row in rows)
     if missing:
         print(f"Warning: {missing} submission(s) have no reflection; review these rows.")

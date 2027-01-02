@@ -32,6 +32,12 @@ class TestReflection(unittest.TestCase):
             self.assertEqual(len(results),1)
             return results[0]
 
+    def test_no_identity_fields_required(self):
+        submission = copy.deepcopy(self.full)
+        submission.pop("name")
+        submission.pop("email")
+        self.assertEqual(self.grade(submission)[0], 60)
+
     def test_all_full_credit(self): self.assertEqual(self.grade(self.full)[0],60)
     def test_partial_credit_without_comments(self):
         data=copy.deepcopy(self.full); data['questions']['Q1']['grade']='4'; self.assertEqual(self.grade(data)[0],59)

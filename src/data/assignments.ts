@@ -4,7 +4,7 @@ import winter2027 from "./Winter2027/assignments";
 import winter2027Course from "./Winter2027/course.json";
 
 // Register additional quarter directories here when they are ready.
-type QuarterConfig = { assignments: AssignmentType[]; course: { canvasCourseLink: string; psetsJournalLink: string } };
+type QuarterConfig = { assignments: AssignmentType[]; course: { canvasCourseLink: string; psetsJournalLink: string; gradescopeCourseLink: string } };
 const quarters: Record<string, QuarterConfig> = { Winter2027: { assignments: winter2027, course: winter2027Course } };
 export const activeQuarter = active.quarter;
 if (!Object.prototype.hasOwnProperty.call(quarters, activeQuarter)) {
